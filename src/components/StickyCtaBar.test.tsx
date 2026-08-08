@@ -39,6 +39,15 @@ const dict = {
     book: "Book now",
     callNow: "Call now",
     directions: "Directions",
+    quickContact: "Quick contact",
+  },
+} as Parameters<typeof StickyCtaBar>[0]["dict"];
+
+const arabicDict = {
+  ...dict,
+  cta: {
+    ...dict.cta,
+    quickContact: "تواصل سريع",
   },
 } as Parameters<typeof StickyCtaBar>[0]["dict"];
 
@@ -69,7 +78,7 @@ describe("StickyCtaBar", () => {
     render(<StickyCtaBar locale="en" dict={dict} consentKnown />);
 
     expect(
-      screen.getByRole("navigation", { name: "Quick contact" }),
+      screen.getByRole("navigation", { name: dict.cta.quickContact }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Call now" })).toHaveAttribute(
       "href",
@@ -108,14 +117,26 @@ describe("StickyCtaBar", () => {
     pathname.value = "/en/about";
   });
 
+  it("reserves the full raised-action surface above the mobile bar", () => {
+    const { container } = render(
+      <StickyCtaBar locale="en" dict={dict} consentKnown />,
+    );
+
+    expect(container.querySelector('div[aria-hidden="true"]')).toHaveClass(
+      "h-[calc(100px+env(safe-area-inset-bottom))]",
+    );
+  });
+
   it("reveals immediately after the consent event", async () => {
     render(<StickyCtaBar locale="en" dict={dict} consentKnown={false} />);
-    expect(screen.queryByRole("navigation", { name: "Quick contact" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: dict.cta.quickContact }),
+    ).toBeNull();
 
     act(() => window.dispatchEvent(new Event(SS_CONSENT_CHANGED_EVENT)));
 
     expect(
-      await screen.findByRole("navigation", { name: "Quick contact" }),
+      await screen.findByRole("navigation", { name: dict.cta.quickContact }),
     ).toBeTruthy();
   });
 
@@ -147,9 +168,11 @@ describe("StickyCtaBar", () => {
   });
 
   it("uses RTL row direction while keeping Book between Call and Directions in the DOM", () => {
-    render(<StickyCtaBar locale="ar" dict={dict} consentKnown />);
+    render(<StickyCtaBar locale="ar" dict={arabicDict} consentKnown />);
 
-    const nav = screen.getByRole("navigation", { name: "Quick contact" });
+    const nav = screen.getByRole("navigation", {
+      name: arabicDict.cta.quickContact,
+    });
     expect(nav.firstElementChild).toHaveClass("flex-row-reverse");
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Call now",

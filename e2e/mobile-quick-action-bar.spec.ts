@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
 
 const locales = ["en", "fr", "es", "ar"] as const;
+const quickContactLabels = {
+  en: "Quick contact",
+  fr: "Contact rapide",
+  es: "Contacto rápido",
+  ar: "تواصل سريع",
+} as const;
 
 test.describe("mobile quick-action bar", () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -14,7 +20,9 @@ test.describe("mobile quick-action bar", () => {
   test("shows three actions on a public page", async ({ page }) => {
     await page.goto("/en/about");
 
-    const bar = page.getByRole("navigation", { name: "Quick contact" });
+    const bar = page.getByRole("navigation", {
+      name: quickContactLabels.en,
+    });
     await expect(bar).toBeVisible();
     await expect(bar.getByRole("link")).toHaveCount(3);
     await expect(bar.getByRole("link", { name: /call now/i })).toHaveAttribute(
@@ -36,7 +44,7 @@ test.describe("mobile quick-action bar", () => {
       await page.goto(`/${locale}/appointments`);
 
       await expect(
-        page.getByRole("navigation", { name: "Quick contact" }),
+        page.getByRole("navigation", { name: quickContactLabels[locale] }),
       ).toHaveCount(0);
     });
   }
@@ -48,7 +56,7 @@ test.describe("mobile quick-action bar", () => {
     await context.clearCookies();
     await page.goto("/en/about");
     await expect(
-      page.getByRole("navigation", { name: "Quick contact" }),
+      page.getByRole("navigation", { name: quickContactLabels.en }),
     ).toHaveCount(0);
 
     await page
@@ -57,7 +65,7 @@ test.describe("mobile quick-action bar", () => {
       .click();
 
     await expect(
-      page.getByRole("navigation", { name: "Quick contact" }),
+      page.getByRole("navigation", { name: quickContactLabels.en }),
     ).toBeVisible();
   });
 
@@ -66,7 +74,7 @@ test.describe("mobile quick-action bar", () => {
     await page.goto("/en/about");
 
     await expect(
-      page.getByRole("navigation", { name: "Quick contact" }),
+      page.getByRole("navigation", { name: quickContactLabels.en }),
     ).toHaveCount(0);
   });
 
@@ -74,7 +82,7 @@ test.describe("mobile quick-action bar", () => {
     await page.goto("/ar/about");
 
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    const bar = page.getByRole("navigation", { name: "Quick contact" });
+    const bar = page.getByRole("navigation", { name: quickContactLabels.ar });
     await expect(bar).toBeVisible();
     await expect(bar.getByRole("link")).toHaveCount(3);
     await expect(bar.locator(":scope > div")).toHaveClass(
@@ -87,7 +95,7 @@ test.describe("mobile quick-action bar", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
     const footer = page.locator("footer");
-    const bar = page.getByRole("navigation", { name: "Quick contact" });
+    const bar = page.getByRole("navigation", { name: quickContactLabels.en });
     await expect(footer).toBeVisible();
     await expect(bar).toBeVisible();
 
