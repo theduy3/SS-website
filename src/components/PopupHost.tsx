@@ -1,18 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Popup } from "@/lib/popup";
 import type { Locale } from "@/lib/i18n";
 import { PopupRich } from "./PopupRich";
 import { PopupEmbed } from "./PopupEmbed";
+import { PopupCyberMonday } from "./PopupCyberMonday";
+import { isCyberMondayLocale } from "@/lib/cyber-monday";
 import { shouldShow, markSeen } from "@/lib/popup-frequency";
 
+function isCyberMonday(popup: Popup | null | undefined) {
+  return popup?.type === "rich" && popup.presentation === "cyber-monday";
+}
+
 export function PopupHost({ locale }: { locale: Locale }) {
-  const [popup, setPopup] = useState<Popup | null>(null);
+  const [candidates, setCandidates] = useState<Popup[] | null>(null);
+  const [selected, setPopup] = useState<Popup | null>(null);
+  const supportsCyberMonday = isCyberMondayLocale(locale);
+  const popup = isCyberMonday(selected) ? null : selected;
+  // Undefined means no popup has been shown. Null means a presentation has ended.
+  const selectedRef = useRef<Popup | null | undefined>(undefined);
   const reduce = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<Element | null>(null);
+
+  const close = useCallback(() => {
+    selectedRef.current = null;
+    setPopup(null);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -20,22 +36,28 @@ export function PopupHost({ locale }: { locale: Locale }) {
       .then((r) => r.json())
       .then((d: { popups?: Popup[]; popup?: Popup | null }) => {
         if (!alive) return;
-        // Server sends the active popups priority-sorted; show the first one
-        // this visitor is still eligible to see. The frequency/seen check lives
-        // here (not server-side) because it reads local/session storage — so a
-        // lower-priority "always" popup still shows when the top one was already
-        // dismissed. Falls back to the legacy single-popup field.
-        const candidates = d.popups ?? (d.popup ? [d.popup] : []);
-        const next = candidates.find(shouldShow);
-        if (!next) return;
-        setPopup(next);
-        markSeen(next);
+        setCandidates(d.popups ?? (d.popup ? [d.popup] : []));
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    const current = selectedRef.current;
+    if (!candidates || current === null) return;
+    if (current && (supportsCyberMonday || !isCyberMonday(current))) return;
+
+    // The feed is priority-sorted. Frequency checks use this visitor's storage.
+    const next = candidates.find((candidate) =>
+      (supportsCyberMonday || !isCyberMonday(candidate)) && shouldShow(candidate),
+    );
+    if (!current && !next) return;
+    selectedRef.current = next ?? null;
+    if (next) markSeen(next);
+    setPopup(next ?? null);
+  }, [candidates, supportsCyberMonday]);
 
   useEffect(() => {
     if (!popup) return;
@@ -58,7 +80,7 @@ export function PopupHost({ locale }: { locale: Locale }) {
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setPopup(null);
+        close();
         return;
       }
       if (e.key === "Tab") {
@@ -91,9 +113,11 @@ export function PopupHost({ locale }: { locale: Locale }) {
         previousFocusRef.current.focus();
       }
     };
-  }, [popup]);
+  }, [popup, close]);
 
-  const close = () => setPopup(null);
+  if (isCyberMonday(selected) && supportsCyberMonday) {
+    return <PopupCyberMonday locale={locale} onClose={close} />;
+  }
 
   return (
     <AnimatePresence>

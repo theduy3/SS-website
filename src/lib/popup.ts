@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cyberMonday } from "@/lib/cyber-monday";
 import { defaultLocale, type Locale } from "@/lib/i18n";
 
 // en/fr always present; es/ar optional (owner's app may not translate all).
@@ -20,6 +21,7 @@ const Base = z.object({
 
 const RichPopup = Base.extend({
   type: z.literal("rich"),
+  presentation: z.literal("cyber-monday").optional(),
   image: z
     .object({ url: z.url(), alt: z.string().default("") })
     .nullable()
@@ -37,10 +39,28 @@ const EmbedPopup = Base.extend({
   html: z.string().min(1),
 });
 
-export const PopupSchema = z.discriminatedUnion("type", [
-  RichPopup,
-  EmbedPopup,
-]);
+export const PopupSchema = z.discriminatedUnion("type", [RichPopup, EmbedPopup])
+  .superRefine((popup, ctx) => {
+    if (popup.type !== "rich" || popup.presentation !== "cyber-monday") return;
+
+    if (!popup.startsAt || !z.iso.datetime({ offset: true }).safeParse(popup.startsAt).success) {
+      ctx.addIssue({ code: "custom", path: ["startsAt"], message: "Cyber Monday requires an explicit start time." });
+    } else if (Date.parse(popup.startsAt) > Date.parse(cyberMonday.endsAt)) {
+      ctx.addIssue({ code: "custom", path: ["startsAt"], message: "Cyber Monday must start on or before its fixed expiry." });
+    }
+    if (popup.endsAt !== cyberMonday.endsAt) {
+      ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Cyber Monday must use its fixed expiry." });
+    }
+    if (popup.id !== cyberMonday.id) {
+      ctx.addIssue({ code: "custom", path: ["id"], message: "Cyber Monday must use its campaign ID." });
+    }
+    if (popup.priority !== cyberMonday.priority) {
+      ctx.addIssue({ code: "custom", path: ["priority"], message: "Cyber Monday must use priority 11." });
+    }
+    if (popup.frequency !== cyberMonday.frequency) {
+      ctx.addIssue({ code: "custom", path: ["frequency"], message: "Cyber Monday must run once per session." });
+    }
+  });
 export const PopupsSchema = z.array(PopupSchema);
 export type Popup = z.infer<typeof PopupSchema>;
 
