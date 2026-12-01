@@ -14,7 +14,69 @@ import {
   toDraft,
   toPopup,
 } from "./popup-draft";
-import type { Popup } from "./popup";
+import { pickActiveSorted, PopupSchema, type Popup } from "./popup";
+
+const campaignDraft = () => ({
+  ...emptyDraft(),
+  presentation: "cyber-monday" as const,
+  startsAt: "2026-12-01T15:45",
+});
+
+describe("Cyber Monday admin draft", () => {
+  it("saves the approved identity, dates, frequency and Maps CTA", () => {
+    const popup = PopupSchema.parse(toPopup(campaignDraft()));
+    expect(popup).toMatchObject({
+      id: "cyber-monday-gift-cards-2026",
+      type: "rich",
+      presentation: "cyber-monday",
+      priority: 11,
+      frequency: "session",
+      startsAt: new Date(2026, 11, 1, 15, 45).toISOString(),
+      endsAt: "2026-12-07T04:59:59.999Z",
+      cta: {
+        href: "https://www.google.com/maps/dir/?api=1&destination=Sans+Souci+Ongles+%26+Spa+-+CF+Carrefour+Laval%2C+3035+Boulevard+le+Carrefour%2C+Laval%2C+QC",
+      },
+    });
+    expect(toPopup(toDraft(popup))).toEqual(popup);
+  });
+
+  it("keeps seconds and milliseconds when an unrelated field changes", () => {
+    const startsAt = new Date(2026, 11, 1, 15, 45, 32, 125).toISOString();
+    const popup = PopupSchema.parse({ ...toPopup(campaignDraft()), startsAt });
+    const draft = toDraft(popup);
+
+    expect(draft.startsAt).toBe("2026-12-01T15:45:32.125");
+    expect(toPopup({ ...draft, version: 2 })).toMatchObject({ version: 2, startsAt });
+    expect(toPopup({ ...draft, startsAt: "2026-12-01T15:46:10.025" }).startsAt)
+      .toBe(new Date(2026, 11, 1, 15, 46, 10, 25).toISOString());
+  });
+
+  it("keeps the original instant for an unchanged start during the fall overlap", () => {
+    const startsAt = "2026-11-01T06:30:45.120Z";
+    const popup = PopupSchema.parse({ ...toPopup(campaignDraft()), startsAt });
+    const draft = toDraft(popup);
+
+    expect(draft.startsAt).toMatch(/:45\.12$/);
+    expect(toPopup({ ...draft, version: 2 }).startsAt).toBe(startsAt);
+  });
+
+  it("requires a start within the approved window and the fixed campaign expiry", () => {
+    expect(PopupSchema.safeParse(toPopup({ ...campaignDraft(), startsAt: "" })).success).toBe(false);
+    const popup = PopupSchema.parse(toPopup(campaignDraft()));
+    expect(PopupSchema.safeParse({ ...popup, startsAt: "2026-12-07T05:00:00.000Z" }).success).toBe(false);
+    expect(PopupSchema.safeParse({ ...popup, endsAt: "2026-12-07T04:59:00.000Z" }).success).toBe(false);
+    expect(PopupSchema.safeParse({ ...popup, frequency: "always" }).success).toBe(false);
+    expect(PopupSchema.safeParse({ ...popup, id: "different-campaign" }).success).toBe(false);
+    expect(PopupSchema.safeParse({ ...popup, priority: 10 }).success).toBe(false);
+  });
+
+  it("includes the final millisecond and excludes the next through the existing scheduler", () => {
+    const popup = PopupSchema.parse(toPopup(campaignDraft()));
+    expect(pickActiveSorted([popup], new Date("2026-12-07T04:59:59.999Z"))).toEqual([popup]);
+    expect(pickActiveSorted([popup], new Date("2026-12-07T05:00:00.000Z"))).toEqual([]);
+    expect(pickActiveSorted([popup], new Date(Date.parse(popup.startsAt!) - 1))).toEqual([]);
+  });
+});
 
 describe("isoToDatetimeLocal", () => {
   it("returns empty string for null, undefined, or an unparseable value", () => {
@@ -50,7 +112,7 @@ describe("isoToDatetimeLocal / datetimeLocalToISO round-trip", () => {
     expect(datetimeLocalToISO(isoToDatetimeLocal(iso))).toBe(iso);
   });
 
-  it("truncates seconds by design — datetime-local has no seconds field", () => {
+  it("keeps minute precision by default", () => {
     const withSeconds = new Date(2026, 5, 15, 23, 47, 30).toISOString();
     const roundTripped = datetimeLocalToISO(isoToDatetimeLocal(withSeconds))!;
     expect(roundTripped).not.toBe(withSeconds);

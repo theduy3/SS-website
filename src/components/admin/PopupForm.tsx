@@ -1,5 +1,6 @@
 "use client";
 
+import { cyberMonday } from "@/lib/cyber-monday";
 import { type Locale } from "@/lib/i18n";
 import type { Draft } from "@/lib/popup-draft";
 import { LocalizedGroup } from "./LocalizedGroup";
@@ -24,6 +25,8 @@ export function PopupForm({
   const { upload, uploading, error: uploadError } = usePopupImageUpload({
     onUploaded: (url) => setDraft({ ...draft, imageUrl: url }),
   });
+
+  const isCyberMonday = draft.type === "rich" && draft.presentation === "cyber-monday";
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft({ ...draft, [key]: value });
@@ -52,9 +55,9 @@ export function PopupForm({
           <span className="text-tan">ID *</span>
           <input
             className={inputClass}
-            value={draft.id}
+            value={isCyberMonday ? cyberMonday.id : draft.id}
             required
-            disabled={!isNew}
+            disabled={!isNew || isCyberMonday}
             onChange={(e) => set("id", e.target.value.trim())}
           />
         </label>
@@ -63,18 +66,34 @@ export function PopupForm({
           <select
             className={inputClass}
             value={draft.type}
+            disabled={isCyberMonday && !isNew}
             onChange={(e) => set("type", e.target.value as Draft["type"])}
           >
             <option value="rich">Rich (styled card)</option>
             <option value="embed">Embed (raw HTML)</option>
           </select>
         </label>
+        {draft.type === "rich" && (isNew || isCyberMonday) && (
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-tan">Presentation</span>
+            <select
+              className={inputClass}
+              value={draft.presentation ?? ""}
+              disabled={!isNew}
+              onChange={(e) => set("presentation", e.target.value === "cyber-monday" ? "cyber-monday" : undefined)}
+            >
+              <option value="">Standard</option>
+              <option value="cyber-monday">Cyber Monday 2026</option>
+            </select>
+          </label>
+        )}
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-tan">Priority (higher wins)</span>
           <input
             type="number"
             className={inputClass}
-            value={draft.priority}
+            value={isCyberMonday ? cyberMonday.priority : draft.priority}
+            disabled={isCyberMonday}
             onChange={(e) => set("priority", Number(e.target.value))}
           />
         </label>
@@ -90,41 +109,58 @@ export function PopupForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-xs">
-          <span className="text-tan">Starts at</span>
+          <span className="text-tan">{isCyberMonday ? "Starts at (your local time) *" : "Starts at"}</span>
           <input
             type="datetime-local"
             className={inputClass}
             value={draft.startsAt}
+            step={isCyberMonday ? 0.001 : undefined}
+            required={isCyberMonday}
             onChange={(e) => set("startsAt", e.target.value)}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="text-tan">Ends at</span>
-          <input
-            type="datetime-local"
-            className={inputClass}
-            value={draft.endsAt}
-            onChange={(e) => set("endsAt", e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="text-tan">Frequency</span>
-          <select
-            className={inputClass}
-            value={draft.frequency}
-            onChange={(e) =>
-              set("frequency", e.target.value as Draft["frequency"])
-            }
-          >
-            <option value="once">Once (ever)</option>
-            <option value="session">Once per session</option>
-            <option value="daily">Once per day</option>
-            <option value="always">Every load</option>
-          </select>
-        </label>
+        {isCyberMonday ? (
+          <>
+            <div className="flex flex-col gap-1 text-xs">
+              <span className="text-tan">Ends at</span>
+              <span>{cyberMonday.expiryLabel}</span>
+            </div>
+            <div className="flex flex-col gap-1 text-xs">
+              <span className="text-tan">Frequency</span>
+              <span>Once per session</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="text-tan">Ends at</span>
+              <input
+                type="datetime-local"
+                className={inputClass}
+                value={draft.endsAt}
+                onChange={(e) => set("endsAt", e.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="text-tan">Frequency</span>
+              <select
+                className={inputClass}
+                value={draft.frequency}
+                onChange={(e) => set("frequency", e.target.value as Draft["frequency"])}
+              >
+                <option value="once">Once (ever)</option>
+                <option value="session">Once per session</option>
+                <option value="daily">Once per day</option>
+                <option value="always">Every load</option>
+              </select>
+            </label>
+          </>
+        )}
       </div>
 
-      {draft.type === "rich" ? (
+      {isCyberMonday ? (
+        <p className="text-xs text-mocha">Uses the approved French and English artwork, copy, and Google Maps directions link.</p>
+      ) : draft.type === "rich" ? (
         <>
           <LocalizedGroup
             label="Title"

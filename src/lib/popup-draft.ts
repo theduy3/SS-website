@@ -1,3 +1,4 @@
+import { cyberMonday } from "@/lib/cyber-monday";
 import type { Popup } from "@/lib/popup";
 import { locales, type Locale } from "@/lib/i18n";
 
@@ -6,15 +7,21 @@ import { locales, type Locale } from "@/lib/i18n";
 // reusable and easy to reason about; the server still re-validates via
 // PopupSchema, so this is convenience, not the security boundary.
 
-// <input type="datetime-local"> only accepts "YYYY-MM-DDTHH:mm" (no seconds, no
-// timezone). Popups store UTC ISO strings. These bridge the two, interpreting the
-// input as the admin's LOCAL wall-clock: ISO(UTC) -> local for display, local -> ISO(UTC) on save.
-export function isoToDatetimeLocal(iso: string | null | undefined): string {
+// datetime-local uses the admin’s wall-clock time. Ordinary popup fields use minutes.
+export function isoToDatetimeLocal(
+  iso: string | null | undefined,
+  includeSeconds = false,
+): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const minutes = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const seconds = d.getSeconds();
+  const milliseconds = d.getMilliseconds();
+  if (!includeSeconds || (!seconds && !milliseconds)) return minutes;
+  const fraction = String(milliseconds).padStart(3, "0").replace(/0+$/, "");
+  return `${minutes}:${pad(seconds)}${fraction ? `.${fraction}` : ""}`;
 }
 
 export function datetimeLocalToISO(value: string): string | null {
@@ -34,6 +41,8 @@ export type Draft = {
   frequency: Popup["frequency"];
   type: Popup["type"];
   // rich fields
+  presentation?: Extract<Popup, { type: "rich" }>["presentation"];
+  originalStartsAt?: string; // Cyber Monday’s saved instant during a repeated local hour
   title: Record<Locale, string>;
   body: Record<Locale, string>;
   ctaLabel: Record<Locale, string>;
@@ -92,6 +101,11 @@ export function toDraft(p: Popup): Draft {
   if (p.type === "rich") {
     return {
       ...base,
+      presentation: p.presentation,
+      ...(p.presentation === "cyber-monday" && {
+        startsAt: isoToDatetimeLocal(p.startsAt, true),
+        originalStartsAt: p.startsAt ?? undefined,
+      }),
       title: fill(p.title),
       body: fill(p.body),
       ctaLabel: fill(p.cta?.label),
@@ -128,6 +142,29 @@ export function toPopup(d: Draft): Popup {
 
   if (d.type === "embed") {
     return { ...base, type: "embed", html: d.html };
+  }
+
+  if (d.presentation === "cyber-monday") {
+    const { fr, en } = cyberMonday.copy;
+    return {
+      ...base,
+      type: "rich",
+      presentation: d.presentation,
+      id: cyberMonday.id,
+      priority: cyberMonday.priority,
+      frequency: cyberMonday.frequency,
+      startsAt: d.originalStartsAt && d.startsAt === isoToDatetimeLocal(d.originalStartsAt, true)
+        ? d.originalStartsAt
+        : base.startsAt,
+      endsAt: cyberMonday.endsAt,
+      image: null,
+      title: { fr: fr.title, en: en.title },
+      body: { fr: fr.detail, en: en.detail },
+      cta: {
+        href: cyberMonday.mapsHref,
+        label: { fr: fr.directions, en: en.directions },
+      },
+    };
   }
 
   return {

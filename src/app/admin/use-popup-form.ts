@@ -36,14 +36,14 @@ export function usePopupForm({
 
   async function save() {
     if (!draft) return;
-    if (!draft.id.trim()) {
+    const popup = toPopup(draft);
+    if (!popup.id) {
       setError("ID is required");
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      const popup = toPopup(draft);
       const result = await adminRequest(
         isNew
           ? "/api/admin/popups"
