@@ -7,7 +7,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned LTS: ubuntu-latest resolves to 26.04, which Playwright does not
+    # support yet — the browser install fails before a single test runs.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
