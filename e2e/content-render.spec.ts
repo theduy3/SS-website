@@ -1,9 +1,19 @@
 import { test, expect } from "@playwright/test";
+import reviewsData from "../src/data/google-reviews.json";
+
+// Rating assertions derive from the committed review JSON — never hardcoded —
+// so future rating corrections do not silently break the suite again.
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ratingText = (locale: string) =>
+  reviewsData.aggregate.ratingValue.toLocaleString(
+    locale === "fr" ? "fr-CA" : "en-CA",
+    { minimumFractionDigits: 1 },
+  );
 
 const reviewsPageByLocale: Record<string, { heading: RegExp; score: RegExp }> =
   {
-    fr: { heading: /^avis$/i, score: /4,9/ },
-    en: { heading: /^reviews$/i, score: /4\.9/ },
+    fr: { heading: /^avis$/i, score: new RegExp(escapeRe(ratingText("fr"))) },
+    en: { heading: /^reviews$/i, score: new RegExp(escapeRe(ratingText("en"))) },
   };
 for (const [code, r] of Object.entries(reviewsPageByLocale)) {
   test(`reviews page renders aggregate (${code})`, async ({ page }) => {
@@ -12,8 +22,10 @@ for (const [code, r] of Object.entries(reviewsPageByLocale)) {
       page.getByRole("heading", { name: r.heading }).first(),
     ).toBeVisible();
     await expect(page.getByText(r.score).first()).toBeVisible();
-    // No verified reviews yet → no testimonial cards.
-    expect(await page.locator("figure blockquote").count()).toBe(0);
+    // One card per fetched review body — the count tracks the committed JSON.
+    expect(await page.locator("figure blockquote").count()).toBe(
+      reviewsData.reviews.length,
+    );
   });
 }
 
@@ -66,10 +78,14 @@ const reviewsByLocale: Record<
 > = {
   fr: {
     eyebrow: /nos avis/i,
-    score: /4,9\s*\/\s*5/,
+    score: new RegExp(escapeRe(ratingText("fr")) + "\\s*\\/\\s*5"),
     book: "Réservez en ligne",
   },
-  en: { eyebrow: /our reviews/i, score: /4\.9\s*\/\s*5/, book: "Book online" },
+  en: {
+    eyebrow: /our reviews/i,
+    score: new RegExp(escapeRe(ratingText("en")) + "\\s*\\/\\s*5"),
+    book: "Book online",
+  },
 };
 
 for (const [code, r] of Object.entries(reviewsByLocale)) {

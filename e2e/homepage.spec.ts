@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import reviewsData from "../src/data/google-reviews.json";
+import frDict from "../src/dictionaries/fr.json";
 
 test.describe("homepage enhancements (/fr)", () => {
   test("hero has a Call Now tel link", async ({ page }) => {
@@ -7,14 +9,25 @@ test.describe("homepage enhancements (/fr)", () => {
     await expect(call).toHaveAttribute("href", "tel:+14505056450");
   });
 
-  test("renders 10 testimonial cards", async ({ page }) => {
+  test("testimonials track the committed review data", async ({ page }) => {
     await page.goto("/fr");
-    await expect(page.getByText(/Marie-Ève L\./).first()).toBeVisible();
-    // The marquee duplicates the list once for a seamless loop; the copy is
-    // aria-hidden. Count only the real cards.
-    await expect(
-      page.locator("section.bg-fog li:not([aria-hidden])"),
-    ).toHaveCount(10);
+    // There is no marquee: Testimonials.tsx renders a grid of at most 4
+    // ReviewCards (testimonials.ts caps the data at 6). With zero fetched
+    // bodies the band shows the empty label instead. Both states derive from
+    // the committed JSON, so a future review fetch needs no test edit.
+    const expected = reviewsData.reviews.slice(0, 4);
+    const band = page.locator("section", {
+      has: page.getByText(/nos avis/i),
+    });
+    if (expected.length === 0) {
+      await expect(band.getByText(frDict.reviewsPage.empty)).toBeVisible();
+      await expect(band.locator("figure")).toHaveCount(0);
+    } else {
+      await expect(band.locator("figure")).toHaveCount(expected.length);
+      await expect(
+        band.getByText(expected[0].author, { exact: true }).first(),
+      ).toBeVisible();
+    }
   });
 
   test("service cards render real images (not placeholder)", async ({

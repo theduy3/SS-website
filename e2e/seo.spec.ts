@@ -119,7 +119,12 @@ test.describe("page metadata + structured data", () => {
     // count) once reviews are fetched, omitted while the scaffold is unfetched.
     if (reviewsData.fetchedAt) {
       expect(business.aggregateRating["@type"]).toBe("AggregateRating");
-      expect(business.aggregateRating.reviewCount).toBeGreaterThan(0);
+      expect(business.aggregateRating.ratingValue).toBe(
+        reviewsData.aggregate.ratingValue,
+      );
+      expect(business.aggregateRating.reviewCount).toBe(
+        reviewsData.aggregate.reviewCount,
+      );
     } else {
       expect(business.aggregateRating).toBeUndefined();
     }
