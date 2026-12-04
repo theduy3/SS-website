@@ -19,6 +19,17 @@ bun install
 bun run dev                 # http://localhost:3000
 ```
 
+For the e2e suite, install the Playwright browser once per machine (and again
+after any macOS upgrade — the cache lives outside the repo and gets wiped):
+
+```bash
+bunx playwright install chromium
+```
+
+Without it every e2e test fails environmentally with `browserType.launch`
+errors before a single assertion runs. CI installs it per run — see
+`.github/workflows/ci.yml`.
+
 ## Scripts
 
 | Command | Purpose |
