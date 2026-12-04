@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { routeUniverse } from "../src/lib/route-universe";
+import { services } from "../src/lib/services";
 import reviewsData from "../src/data/google-reviews.json";
 
 test("faq page emits FAQPage schema", async ({ page }) => {
@@ -38,8 +40,24 @@ test.describe("sitewide route files", () => {
     const res = await request.get("/sitemap.xml");
     expect(res.status()).toBe(200);
     const xml = await res.text();
-    // (5 nav + 5 secondary routes + 4 services) × 4 locales = 56 <url> entries.
-    expect(xml.match(/<url>/g)?.length).toBe(56);
+    // The count derives from the route universe itself — never a magic
+    // number, so route growth inside known groups does not need a test edit.
+    const universe = routeUniverse();
+    expect(xml.match(/<url>/g)?.length).toBe(universe.length);
+    // …but a NEW route group must fail here until a human confirms the
+    // sitemap should carry it: the universe is only the six known groups.
+    expect([...new Set(universe.map((e) => e.group))].sort()).toEqual([
+      "comparisons",
+      "guides",
+      "local",
+      "nav",
+      "secondary",
+      "services",
+    ]);
+    // Operational routes are not content — they stay out of the sitemap.
+    for (const op of ["/checkin", "/queue", "/clientportal", "/subscription"]) {
+      expect(xml).not.toContain(op);
+    }
     expect(xml).toContain(`<loc>${ORIGIN}/fr</loc>`);
     expect(xml).toContain(`<loc>${ORIGIN}/en/services</loc>`);
     expect(xml).toContain(`<loc>${ORIGIN}/fr/services/extension-de-cils</loc>`);
@@ -122,10 +140,14 @@ test.describe("page metadata + structured data", () => {
     const list = parsed.find((d) => d["@type"] === "ItemList");
     expect(list.itemListElement.length).toBe(4);
     expect(list.itemListElement[0]["@type"]).toBe("Service");
-    // Prices are configured → every Service must carry a CAD Offer.
+    // Prices are configured with real upper bounds → every Service carries a
+    // CAD AggregateOffer range. A service that ever ships without priceTo
+    // emits a plain Offer instead and fails here until a human confirms.
     for (const item of list.itemListElement) {
+      expect(item.offers["@type"]).toBe("AggregateOffer");
       expect(item.offers.priceCurrency).toBe("CAD");
-      expect(typeof item.offers.price).toBe("number");
+      expect(typeof item.offers.lowPrice).toBe("number");
+      expect(item.offers.highPrice).toBeGreaterThan(item.offers.lowPrice);
     }
 
     const crumbs = parsed.find((d) => d["@type"] === "BreadcrumbList");
@@ -161,8 +183,11 @@ test.describe("individual service pages (localized slugs)", () => {
     ).map((b) => JSON.parse(b));
 
     const service = parsed.find((d) => d["@type"] === "Service");
+    const lash = services.find((s) => s.id === "lash-extensions")!;
+    expect(service.offers["@type"]).toBe("AggregateOffer");
     expect(service.offers.priceCurrency).toBe("CAD");
-    expect(service.offers.price).toBe(70);
+    expect(service.offers.lowPrice).toBe(lash.price);
+    expect(service.offers.highPrice).toBe(lash.priceTo);
 
     const crumbs = parsed.find((d) => d["@type"] === "BreadcrumbList");
     expect(crumbs.itemListElement.length).toBe(3);

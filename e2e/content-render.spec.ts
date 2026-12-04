@@ -32,16 +32,17 @@ for (const [code, f] of Object.entries(faqByLocale)) {
   });
 }
 
-// Homepage section headings, localized. The social block was replaced by the
-// "Our Work" gallery slideshow, whose heading is bilingual.
+// Homepage section headings, localized to the redesigned page: services,
+// story, gallery, and the closing booking section. Contact moved to its own
+// page in the redesign — it is intentionally absent here.
 const sectionsByLocale: Record<string, RegExp[]> = {
   fr: [
     /nos services/i,
     /pourquoi nous choisir/i,
     /nos réalisations/i,
-    /nous contacter/i,
+    /prenez rendez-vous/i,
   ],
-  en: [/our services/i, /why choose us/i, /our work/i, /contact us/i],
+  en: [/our services/i, /why choose us/i, /our work/i, /book today/i],
 };
 
 for (const [code, sections] of Object.entries(sectionsByLocale)) {

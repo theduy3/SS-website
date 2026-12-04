@@ -14,10 +14,10 @@ async function stubContactApi(page: Page) {
   );
 }
 
-test.describe("contact form (/en)", () => {
+test.describe("contact form (/en/contact)", () => {
   test("valid submission shows a confirmation", async ({ page }) => {
     await stubContactApi(page);
-    await page.goto("/en");
+    await page.goto("/en/contact");
 
     await page.getByLabel("First name").fill("Ada");
     await page.getByLabel("Last name").fill("Lovelace");
@@ -33,7 +33,7 @@ test.describe("contact form (/en)", () => {
     page,
   }) => {
     await stubContactApi(page);
-    await page.goto("/en");
+    await page.goto("/en/contact");
 
     await page.getByRole("button", { name: /^send$/i }).click();
 
@@ -46,10 +46,10 @@ test.describe("contact form (/en)", () => {
   });
 });
 
-test.describe("contact form (/fr)", () => {
+test.describe("contact form (/fr/contact)", () => {
   test("valid submission shows French confirmation", async ({ page }) => {
     await stubContactApi(page);
-    await page.goto("/fr");
+    await page.goto("/fr/contact");
 
     await page.getByLabel("Prénom").fill("Ada");
     await page.getByLabel("Nom", { exact: true }).fill("Lovelace");
