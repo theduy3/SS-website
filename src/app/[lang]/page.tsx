@@ -329,7 +329,7 @@ export default async function Home({ params }: LangParams) {
       </section>
 
       {dict.giftCards && (
-        <section id="gift-cards" aria-labelledby="gift-cards-title" className="mx-auto max-w-7xl px-6 py-12 md:py-20">
+        <section id="gift-cards" aria-labelledby="gift-cards-title" className="mx-auto max-w-7xl scroll-mt-16 px-6 py-12 md:py-20">
           <div className="grid overflow-hidden rounded-xl bg-cream md:min-h-[300px] md:grid-cols-[1.24fr_0.76fr]">
             <div className="self-center p-6 md:p-12 lg:p-16">
               <h2 id="gift-cards-title" className="text-4xl md:text-6xl">{dict.giftCards.heading}</h2>

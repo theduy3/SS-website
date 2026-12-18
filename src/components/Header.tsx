@@ -6,7 +6,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { site } from "@/lib/site";
 import type { Dictionary } from "@/lib/dictionary";
-import type { Locale } from "@/lib/i18n";
+import { defaultLocale, type Locale } from "@/lib/i18n";
 import { Button } from "./Button";
 import { LocaleSwitch } from "./LocaleSwitch";
 
@@ -31,6 +31,16 @@ export function Header({ dict, locale }: { dict: Dictionary; locale: Locale }) {
   // nav hrefs are locale-agnostic base paths; prefix with the active locale.
   const localizedHref = (href: string) =>
     href === "/" ? `/${locale}` : `/${locale}${href}`;
+  const giftCardsLocale = dict.giftCards ? locale : defaultLocale;
+  const navLinks = site.nav.flatMap(({ key, href }) => {
+    if (key === "appointments") return [];
+    const link = { label: dict.nav[key], href: localizedHref(href) };
+    if (key !== "services") return [link];
+    return [
+      link,
+      { label: dict.nav.giftCards, href: `/${giftCardsLocale}#gift-cards` },
+    ];
+  });
 
   return (
     <header className="sticky top-0 z-50 border-b border-cream/10 bg-espresso/95 text-cream backdrop-blur">
@@ -57,13 +67,13 @@ export function Header({ dict, locale }: { dict: Dictionary; locale: Locale }) {
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
-          {site.nav.map((item) => (
+          {navLinks.map(({ href, label }) => (
             <Link
-              key={item.key}
-              href={localizedHref(item.href)}
+              key={href}
+              href={href}
               className="text-sm tracking-wide transition-colors hover:text-tan"
             >
-              {dict.nav[item.key]}
+              {label}
             </Link>
           ))}
         </nav>
@@ -112,14 +122,14 @@ export function Header({ dict, locale }: { dict: Dictionary; locale: Locale }) {
             className="overflow-hidden border-t border-cream/10 md:hidden"
           >
             <div className="flex flex-col gap-1 px-6 py-4">
-              {site.nav.map((item) => (
+              {navLinks.map(({ href, label }) => (
                 <Link
-                  key={item.key}
-                  href={localizedHref(item.href)}
+                  key={href}
+                  href={href}
                   onClick={() => setOpen(false)}
                   className="flex min-h-11 items-center py-2 text-sm tracking-wide transition-colors hover:text-tan"
                 >
-                  {dict.nav[item.key]}
+                  {label}
                 </Link>
               ))}
               <a
