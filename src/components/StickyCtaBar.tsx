@@ -145,7 +145,7 @@ export function StickyCtaBar({
   return (
     <>
       <nav
-        aria-label="Quick contact"
+        aria-label={dict.cta.quickContact}
         className="fixed inset-x-0 bottom-0 z-40 bg-espresso px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 text-cream md:hidden"
       >
         <div
@@ -175,7 +175,7 @@ export function StickyCtaBar({
       </nav>
       <div
         aria-hidden="true"
-        className="h-[calc(88px+env(safe-area-inset-bottom))] md:hidden"
+        className="h-[calc(100px+env(safe-area-inset-bottom))] md:hidden"
       />
     </>
   );
