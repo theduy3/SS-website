@@ -7,7 +7,7 @@ const reload = "https://app.squareup.com/gift/MLVSG2TJ8XW6Z/reload";
 const copy = {
   fr: { buy: "Acheter une carte-cadeau", check: "Vérifier le solde", reload: "Recharger la carte", question: "Vendez-vous des cartes-cadeaux?" },
   en: { buy: "Buy a gift card", check: "Check balance", reload: "Reload card", question: "Do you sell gift cards?" },
-  es: { buy: "Comprar tarjeta de regalo", check: "Consultar el saldo", reload: "Recargar la tarjeta", question: "¿Venden tarjetas de regalo?" },
+  es: { buy: "Comprar tarjeta de regalo", check: "Ver saldo", reload: "Recargar tarjeta", question: "¿Venden tarjetas de regalo?" },
   ar: { buy: "شراء بطاقة هدية", check: "التحقق من الرصيد", reload: "إعادة شحن البطاقة", question: "هل تبيعون بطاقات هدايا؟" },
 } as const;
 
@@ -31,6 +31,21 @@ test.describe("permanent gift cards", () => {
         await expect(page.locator(`header nav a[href="/${locale}#gift-cards"]`)).toHaveCount(1);
         const section = page.locator("#gift-cards");
         const links = await expectGiftLinks(section, labels);
+        if (viewport.width <= 390) {
+          const actions = await links.evaluateAll(async (anchors) => {
+            await document.fonts.ready;
+            return anchors.slice(1).map((anchor) => {
+              const text = document.createRange();
+              text.selectNodeContents(anchor);
+              return {
+                top: anchor.getBoundingClientRect().top,
+                lines: text.getClientRects().length,
+              };
+            });
+          });
+          expect(actions[0].top).toBe(actions[1].top);
+          expect(actions.map(({ lines }) => lines)).toEqual([1, 1]);
+        }
         if (locale === "es" && viewport.width === 320) {
           const lines = await links.nth(0).evaluate(async (link) => {
             await document.fonts.ready;

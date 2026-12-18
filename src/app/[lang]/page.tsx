@@ -328,9 +328,9 @@ export default async function Home({ params }: LangParams) {
         </div>
       </section>
 
-      <section id="gift-cards" aria-labelledby="gift-cards-title" className="mx-auto max-w-7xl scroll-mt-16 px-6 py-12 md:py-20">
+      <section id="gift-cards" aria-labelledby="gift-cards-title" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-12 min-[375px]:px-6 md:py-20">
         <div className="grid overflow-hidden rounded-xl bg-cream md:min-h-[300px] md:grid-cols-[1.24fr_0.76fr]">
-          <div className="self-center p-6 md:p-12 lg:p-16">
+          <div className="self-center px-3 py-6 min-[375px]:px-6 md:p-12 lg:p-16">
             <h2 id="gift-cards-title" className="text-4xl md:text-6xl">{dict.giftCards.heading}</h2>
             <p className="mt-3 max-w-[40ch] text-mocha">{dict.giftCards.description}</p>
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -342,7 +342,7 @@ export default async function Home({ params }: LangParams) {
               >
                 {dict.giftCards.buy}
               </a>
-              <div className="flex flex-wrap items-center gap-x-5">
+              <div className="flex items-center gap-x-2 min-[375px]:gap-x-5">
                 {[
                   { href: giftCardUrls.balance, label: dict.giftCards.balance },
                   { href: giftCardUrls.reload, label: dict.giftCards.reload },
