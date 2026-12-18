@@ -343,14 +343,22 @@ export default async function Home({ params }: LangParams) {
                 >
                   {dict.giftCards.buy}
                 </a>
-                <a
-                  href={giftCardUrls.balance}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[#294c40] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan"
-                >
-                  {dict.giftCards.balance}
-                </a>
+                <div className="flex flex-wrap items-center gap-x-5">
+                  {[
+                    { href: giftCardUrls.balance, label: dict.giftCards.balance },
+                    { href: giftCardUrls.reload, label: dict.giftCards.reload },
+                  ].map(({ href, label }) => (
+                    <a
+                      key={href}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-[#294c40] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan"
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
             <div className="relative min-h-[200px]">

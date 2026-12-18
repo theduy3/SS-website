@@ -5,6 +5,7 @@ export function faqAnswers({ faq, giftCards }: Dictionary) {
   const links = giftCards && [
     { href: giftCardUrls.buy, label: giftCards.buy },
     { href: giftCardUrls.balance, label: giftCards.balance },
+    { href: giftCardUrls.reload, label: giftCards.reload },
   ];
   const items = faq.items.map((item) => ({
     ...item,

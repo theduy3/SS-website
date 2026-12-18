@@ -2,17 +2,19 @@ import { test, expect, type Locator } from "@playwright/test";
 
 const order = "https://app.squareup.com/gift/MLVSG2TJ8XW6Z/order";
 const balance = "https://app.squareup.com/gift/MLVSG2TJ8XW6Z/check-balance";
+const reload = "https://app.squareup.com/gift/MLVSG2TJ8XW6Z/reload";
 
 const copy = {
-  fr: { buy: "Acheter une carte-cadeau", check: "Vérifier le solde", question: "Vendez-vous des cartes-cadeaux?" },
-  en: { buy: "Buy a gift card", check: "Check balance", question: "Do you sell gift cards?" },
+  fr: { buy: "Acheter une carte-cadeau", check: "Vérifier le solde", reload: "Recharger la carte", question: "Vendez-vous des cartes-cadeaux?" },
+  en: { buy: "Buy a gift card", check: "Check balance", reload: "Reload card", question: "Do you sell gift cards?" },
 } as const;
 
 async function expectGiftLinks(region: Locator, labels: (typeof copy)[keyof typeof copy]) {
   const links = region.getByRole("link");
-  await expect(links).toHaveText([labels.buy, labels.check]);
+  await expect(links).toHaveText([labels.buy, labels.check, labels.reload]);
   await expect(links.nth(0)).toHaveAttribute("href", order);
   await expect(links.nth(1)).toHaveAttribute("href", balance);
+  await expect(links.nth(2)).toHaveAttribute("href", reload);
   return links;
 }
 
@@ -29,6 +31,8 @@ test.describe("permanent gift cards", () => {
         await links.nth(0).focus();
         await page.keyboard.press("Tab");
         await expect(links.nth(1)).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(links.nth(2)).toBeFocused();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
         if (viewport.width > 320) {
           await section.screenshot({ path: testInfo.outputPath(`${locale}-homepage-${viewport.width}.png`) });
@@ -61,7 +65,7 @@ test.describe("permanent gift cards", () => {
       await page.goto(`/${locale}`);
       await expect(page.locator("#gift-cards")).toHaveCount(0);
       await page.goto(`/${locale}/faq`);
-      await expect(page.locator(`details a[href="${order}"], details a[href="${balance}"]`)).toHaveCount(0);
+      await expect(page.locator(`details a[href="${order}"], details a[href="${balance}"], details a[href="${reload}"]`)).toHaveCount(0);
     });
   }
 });
