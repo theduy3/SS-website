@@ -64,6 +64,7 @@ test.describe("permanent gift cards", () => {
     test(`${locale} keeps the existing homepage and FAQ`, async ({ page }) => {
       await page.goto(`/${locale}`);
       await expect(page.locator("#gift-cards")).toHaveCount(0);
+      await expect(page.locator('header nav a[href="/fr#gift-cards"]')).toHaveCount(1);
       await page.goto(`/${locale}/faq`);
       await expect(page.locator(`details a[href="${order}"], details a[href="${balance}"], details a[href="${reload}"]`)).toHaveCount(0);
     });
