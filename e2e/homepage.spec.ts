@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import reviewsData from "../src/data/google-reviews.json";
 import frDict from "../src/dictionaries/fr.json";
+import type { Review } from "../src/lib/reviews";
 
 test.describe("homepage enhancements (/fr)", () => {
   test("hero has a Call Now tel link", async ({ page }) => {
@@ -15,7 +16,8 @@ test.describe("homepage enhancements (/fr)", () => {
     // ReviewCards (testimonials.ts caps the data at 6). With zero fetched
     // bodies the band shows the empty label instead. Both states derive from
     // the committed JSON, so a future review fetch needs no test edit.
-    const expected = reviewsData.reviews.slice(0, 4);
+    const reviews: readonly Pick<Review, "author">[] = reviewsData.reviews;
+    const expected = reviews.slice(0, 4);
     const band = page.locator("section", {
       has: page.getByText(/nos avis/i),
     });

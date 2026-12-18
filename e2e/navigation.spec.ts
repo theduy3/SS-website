@@ -4,6 +4,9 @@ const localeCases = [
   {
     code: "fr",
     book: "Réserver",
+    giftCards: "Cartes-cadeaux",
+    about: "Pourquoi nous",
+    appointments: "Rendez-vous",
     pages: [
       { link: "Services", heading: /nos services/i, path: "/fr/services" },
       {
@@ -11,28 +14,18 @@ const localeCases = [
         heading: /pourquoi nous choisir/i,
         path: "/fr/about",
       },
-      {
-        link: "Rendez-vous",
-        // Appointments page has no SSR <h1> (the widget injects its own heading
-        // client-side); assert the always-rendered help paragraph instead.
-        text: /vous avez de la difficulté/i,
-        path: "/fr/appointments",
-      },
       { link: "Contact", heading: /nous contacter/i, path: "/fr/contact" },
     ],
   },
   {
     code: "en",
     book: "Book now",
+    giftCards: "Gift Cards",
+    about: "About",
+    appointments: "Appointments",
     pages: [
       { link: "Services", heading: /our services/i, path: "/en/services" },
       { link: "About", heading: /why choose us/i, path: "/en/about" },
-      {
-        link: "Appointments",
-        // No SSR <h1> on the appointments page; assert the help paragraph.
-        text: /trouble booking online/i,
-        path: "/en/appointments",
-      },
       { link: "Contact", heading: /contact us/i, path: "/en/contact" },
     ],
   },
@@ -52,7 +45,7 @@ for (const loc of localeCases) {
       ).toBeVisible();
     });
 
-    for (const { link, heading, text, path } of loc.pages) {
+    for (const { link, heading, path } of loc.pages) {
       test(`header nav → ${link}`, async ({ page }) => {
         await page.goto(`/${loc.code}`);
         await page
@@ -60,14 +53,34 @@ for (const loc of localeCases) {
           .getByRole("link", { name: link, exact: true })
           .click();
         await expect(page).toHaveURL(new RegExp(`${path}$`));
-        if (heading) {
-          await expect(
-            page.getByRole("heading", { name: heading }).first(),
-          ).toBeVisible();
-        }
-        if (text) {
-          await expect(page.getByText(text).first()).toBeVisible();
-        }
+        await expect(
+          page.getByRole("heading", { name: heading }).first(),
+        ).toBeVisible();
+      });
+    }
+
+    for (const mobile of [false, true]) {
+      test(`${mobile ? "mobile" : "desktop"} header links to Gift Cards after Services`, async ({ page }) => {
+        if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+        await page.route("**/api/popups*", (route) =>
+          route.fulfill({ json: { popup: null } }),
+        );
+        await page.goto(`/${loc.code}/contact`);
+        const header = page.locator("header");
+        const menuToggle = header.getByRole("button", { name: "Toggle menu" });
+        if (mobile) await menuToggle.click();
+
+        const nav = header.getByRole("navigation");
+        const links = nav.getByRole("link");
+        await expect(links.nth(1)).toHaveText("Services");
+        await expect(links.nth(2)).toHaveText(loc.giftCards);
+        await expect(links.nth(3)).toHaveText(loc.about);
+        await expect(nav.getByRole("link", { name: loc.appointments, exact: true })).toHaveCount(0);
+
+        await links.nth(2).click();
+        await expect(page).toHaveURL(new RegExp(`/${loc.code}#gift-cards$`));
+        if (mobile) await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+        await expect(page.locator("#gift-cards-title")).toBeInViewport();
       });
     }
 
