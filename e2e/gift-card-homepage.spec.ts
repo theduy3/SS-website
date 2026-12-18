@@ -7,7 +7,7 @@ const reload = "https://app.squareup.com/gift/MLVSG2TJ8XW6Z/reload";
 const copy = {
   fr: { buy: "Acheter une carte-cadeau", check: "Vérifier le solde", reload: "Recharger la carte", question: "Vendez-vous des cartes-cadeaux?" },
   en: { buy: "Buy a gift card", check: "Check balance", reload: "Reload card", question: "Do you sell gift cards?" },
-  es: { buy: "Comprar tarjeta de regalo", check: "Consultar el saldo", reload: "Recargar la tarjeta", question: "¿Venden tarjetas de regalo?" },
+  es: { buy: "Comprar tarjeta de regalo", check: "Ver saldo", reload: "Recargar tarjeta", question: "¿Venden tarjetas de regalo?" },
   ar: { buy: "شراء بطاقة هدية", check: "التحقق من الرصيد", reload: "إعادة شحن البطاقة", question: "هل تبيعون بطاقات هدايا؟" },
 } as const;
 
