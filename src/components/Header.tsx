@@ -6,7 +6,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { site } from "@/lib/site";
 import type { Dictionary } from "@/lib/dictionary";
-import { defaultLocale, type Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
 import { Button } from "./Button";
 import { LocaleSwitch } from "./LocaleSwitch";
 
@@ -31,14 +31,13 @@ export function Header({ dict, locale }: { dict: Dictionary; locale: Locale }) {
   // nav hrefs are locale-agnostic base paths; prefix with the active locale.
   const localizedHref = (href: string) =>
     href === "/" ? `/${locale}` : `/${locale}${href}`;
-  const giftCardsLocale = dict.giftCards ? locale : defaultLocale;
   const navLinks = site.nav.flatMap(({ key, href }) => {
     if (key === "appointments") return [];
     const link = { label: dict.nav[key], href: localizedHref(href) };
     if (key !== "services") return [link];
     return [
       link,
-      { label: dict.nav.giftCards, href: `/${giftCardsLocale}#gift-cards` },
+      { label: dict.nav.giftCards, href: `/${locale}#gift-cards` },
     ];
   });
 

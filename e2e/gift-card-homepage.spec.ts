@@ -7,6 +7,8 @@ const reload = "https://app.squareup.com/gift/MLVSG2TJ8XW6Z/reload";
 const copy = {
   fr: { buy: "Acheter une carte-cadeau", check: "Vérifier le solde", reload: "Recharger la carte", question: "Vendez-vous des cartes-cadeaux?" },
   en: { buy: "Buy a gift card", check: "Check balance", reload: "Reload card", question: "Do you sell gift cards?" },
+  es: { buy: "Comprar una tarjeta de regalo", check: "Consultar el saldo", reload: "Recargar la tarjeta", question: "¿Venden tarjetas de regalo?" },
+  ar: { buy: "شراء بطاقة هدية", check: "التحقق من الرصيد", reload: "إعادة شحن البطاقة", question: "هل تبيعون بطاقات هدايا؟" },
 } as const;
 
 async function expectGiftLinks(region: Locator, labels: (typeof copy)[keyof typeof copy]) {
@@ -26,6 +28,7 @@ test.describe("permanent gift cards", () => {
       for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
         await page.setViewportSize(viewport);
         await page.goto(`/${locale}`);
+        await expect(page.locator(`header nav a[href="/${locale}#gift-cards"]`)).toHaveCount(1);
         const section = page.locator("#gift-cards");
         const links = await expectGiftLinks(section, labels);
         await links.nth(0).focus();
@@ -57,16 +60,6 @@ test.describe("permanent gift cards", () => {
       });
       const markdown = await page.request.get(`/${locale}/faq.md`);
       expect(await markdown.text()).toContain(answer);
-    });
-  }
-
-  for (const locale of ["es", "ar"]) {
-    test(`${locale} keeps the existing homepage and FAQ`, async ({ page }) => {
-      await page.goto(`/${locale}`);
-      await expect(page.locator("#gift-cards")).toHaveCount(0);
-      await expect(page.locator('header nav a[href="/fr#gift-cards"]')).toHaveCount(1);
-      await page.goto(`/${locale}/faq`);
-      await expect(page.locator(`details a[href="${order}"], details a[href="${balance}"], details a[href="${reload}"]`)).toHaveCount(0);
     });
   }
 });

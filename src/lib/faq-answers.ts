@@ -2,7 +2,7 @@ import type { Dictionary } from "@/lib/dictionary";
 import { giftCardUrls } from "@/lib/gift-cards";
 
 export function faqAnswers({ faq, giftCards }: Dictionary) {
-  const links = giftCards && [
+  const links = [
     { href: giftCardUrls.buy, label: giftCards.buy },
     { href: giftCardUrls.balance, label: giftCards.balance },
     { href: giftCardUrls.reload, label: giftCards.reload },
