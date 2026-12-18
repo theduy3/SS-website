@@ -31,6 +31,21 @@ test.describe("permanent gift cards", () => {
         await expect(page.locator(`header nav a[href="/${locale}#gift-cards"]`)).toHaveCount(1);
         const section = page.locator("#gift-cards");
         const links = await expectGiftLinks(section, labels);
+        if (viewport.width <= 390) {
+          const actions = await links.evaluateAll(async (anchors) => {
+            await document.fonts.ready;
+            return anchors.slice(1).map((anchor) => {
+              const text = document.createRange();
+              text.selectNodeContents(anchor);
+              return {
+                top: anchor.getBoundingClientRect().top,
+                lines: text.getClientRects().length,
+              };
+            });
+          });
+          expect(actions[0].top).toBe(actions[1].top);
+          expect(actions.map(({ lines }) => lines)).toEqual([1, 1]);
+        }
         if (locale === "es" && viewport.width === 320) {
           const lines = await links.nth(0).evaluate(async (link) => {
             await document.fonts.ready;
