@@ -19,6 +19,7 @@ export function BookCta({ lang, dict }: { lang: Locale; dict: Dictionary }) {
             <Button href={`/${lang}${site.booking}`}>{dict.cta.book}</Button>
             <a
               href={site.contact.phoneHref}
+              data-seasonal="call"
               className="inline-flex min-h-11 items-center font-semibold text-espresso transition-colors hover:text-mocha focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan"
             >
               {site.contact.phone}

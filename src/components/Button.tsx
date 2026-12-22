@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { locales } from "@/lib/i18n";
+import { site } from "@/lib/site";
 
 type Variant = "solid" | "light" | "outline";
 
@@ -35,12 +37,17 @@ export function Button({
   const isHttp = /^https?:\/\//.test(href);
   const isExternalScheme = /^(tel:|mailto:)/.test(href);
 
+  const seasonal = href === site.contact.phoneHref
+    ? "call"
+    : locales.some(locale => href === `/${locale}${site.booking}`) ? "book" : undefined;
+
   if (isHttp || isExternalScheme) {
     return (
       <a
         href={href}
         {...(isHttp ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         aria-label={ariaLabel}
+        data-seasonal={seasonal}
         className={classes}
       >
         {children}
@@ -49,7 +56,7 @@ export function Button({
   }
 
   return (
-    <Link href={href} aria-label={ariaLabel} className={classes}>
+    <Link href={href} aria-label={ariaLabel} data-seasonal={seasonal} className={classes}>
       {children}
     </Link>
   );

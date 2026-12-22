@@ -74,6 +74,8 @@ export default async function LavalPage({ params }: LangParams) {
           <Button href={`/${lang}${site.booking}`}>{dict.cta.book}</Button>
           <a
             href={site.contact.phoneHref}
+            data-seasonal="call"
+            data-seasonal-above
             className="font-semibold text-espresso transition-colors hover:text-mocha"
           >
             {site.contact.phone}

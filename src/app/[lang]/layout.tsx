@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Space_Grotesk } from "next/font/google";
 import "../globals.css";
+import "../seasonal-accents.css";
+import { SeasonalAccents } from "@/components/SeasonalAccents";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
@@ -96,6 +98,7 @@ export default async function RootLayout({
         />
         {/* GA4 Consent Mode v2 stub + loader (no-op when NEXT_PUBLIC_GA_ID unset). */}
         <Analytics />
+        <SeasonalAccents />
         <Header dict={dict} locale={lang} />
         <main className="flex-1">{children}</main>
         <Footer dict={dict} locale={lang} />
