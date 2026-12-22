@@ -18,6 +18,7 @@ type ActionLinkProps = {
   icon: React.ReactNode;
   onClick: React.MouseEventHandler<HTMLAnchorElement>;
   external?: boolean;
+  seasonal?: "book" | "call";
   className?: string;
 };
 
@@ -80,6 +81,7 @@ function ActionLink({
   icon,
   onClick,
   external = false,
+  seasonal,
   className = "",
 }: ActionLinkProps) {
   const classes = `group flex min-h-11 flex-1 flex-col items-center justify-center gap-1 px-2 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.08em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan ${className}`;
@@ -99,6 +101,8 @@ function ActionLink({
         rel={external ? "noopener noreferrer" : undefined}
         onClick={onClick}
         aria-label={label}
+        data-seasonal={seasonal}
+        data-seasonal-compact={seasonal ? "" : undefined}
         className={classes}
       >
         {content}
@@ -107,7 +111,14 @@ function ActionLink({
   }
 
   return (
-    <Link href={href} onClick={onClick} aria-label={label} className={classes}>
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-label={label}
+      data-seasonal={seasonal}
+      data-seasonal-compact={seasonal ? "" : undefined}
+      className={classes}
+    >
       {content}
     </Link>
   );
@@ -155,12 +166,14 @@ export function StickyCtaBar({
             href={site.contact.phoneHref}
             label={dict.cta.callNow}
             icon={<PhoneIcon />}
+            seasonal="call"
             onClick={() => track("phone_click")}
           />
           <ActionLink
             href={localizedHref(site.booking)}
             label={dict.cta.book}
             icon={<CalendarIcon />}
+            seasonal="book"
             onClick={() => track("book_cta_click")}
             className="-mt-8 min-h-[76px] rounded-full bg-tan px-3 pb-2 pt-3"
           />

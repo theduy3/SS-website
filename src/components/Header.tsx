@@ -52,8 +52,9 @@ export function Header({ dict, locale }: { dict: Dictionary; locale: Locale }) {
         <Link
           href={`/${locale}`}
           onClick={() => setOpen(false)}
-          className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center md:static md:translate-x-0 md:translate-y-0"
+          className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center md:relative md:left-auto md:top-auto md:translate-x-0 md:translate-y-0"
           aria-label={site.name}
+          data-seasonal="logo"
         >
           <Image
             src="/images/logo.png"
